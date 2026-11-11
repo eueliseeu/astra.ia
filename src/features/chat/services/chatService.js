@@ -1,0 +1,236 @@
+import {
+  Timestamp,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  limit,
+  writeBatch,
+} from 'firebase/firestore'
+import { db } from '@/config/firebase'
+import { GLOBAL_SEARCH_TTL_MS, TITLE_MAX } from '../constants/limits'
+import { generateAssistantReply } from './aiService'
+
+const GLOBAL_CONTENT_MAX = 300
+
+const chatRef = (chatId) => doc(db, 'chats', chatId)
+const messagesCol = (chatId) => collection(db, 'chats', chatId, 'messages')
+const globalCol = () => collection(db, 'globalSearches')
+
+function mapChatDocs(snapshot) {
+  return snapshot.docs
+    .map((item) => ({
+      id: item.id,
+      ...item.data({ serverTimestamps: 'estimate' }),
+    }))
+    .sort((a, b) => {
+      const aTime = a.updatedAt?.toMillis?.() || a.updatedAt?.seconds * 1000 || 0
+      const bTime = b.updatedAt?.toMillis?.() || b.updatedAt?.seconds * 1000 || 0
+      return bTime - aTime
+    })
+}
+
+export function subscribeToMessages(chatId, onChange) {
+  const messagesQuery = query(messagesCol(chatId), orderBy('createdAt', 'asc'))
+
+  return onSnapshot(messagesQuery, (snapshot) => {
+    onChange(
+      snapshot.docs.map((item) => ({
+        id: item.id,
+        ...item.data({ serverTimestamps: 'estimate' }),
+      })),
+    )
+  })
+}
+
+export function subscribeToUserChats(userId, onChange) {
+  const chatsQuery = query(
+    collection(db, 'chats'),
+    where('userId', '==', userId),
+    limit(40),
+  )
+
+  return onSnapshot(
+    chatsQuery,
+    (snapshot) => {
+      onChange(mapChatDocs(snapshot))
+    },
+    (error) => {
+      console.error('[Firestore] chats:', error)
+      onChange([])
+    },
+  )
+}
+
+export function subscribeToGlobalSearches(
+  onChange,
+  onError,
+  ttlMs = GLOBAL_SEARCH_TTL_MS,
+) {
+  const since = Timestamp.fromMillis(Date.now() - ttlMs)
+
+  const globalQuery = query(
+    globalCol(),
+    where('createdAt', '>=', since),
+    orderBy('createdAt', 'desc'),
+    limit(100),
+  )
+
+  return onSnapshot(
+    globalQuery,
+    (snapshot) => {
+      onChange(
+        snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data({ serverTimestamps: 'estimate' }),
+        })),
+      )
+    },
+    (error) => {
+      console.error('[Firestore] globalSearches:', error)
+      onError?.(error)
+    },
+  )
+}
+
+async function addGlobalSearch({ userId, chatId, content }) {
+  await addDoc(globalCol(), {
+    userId,
+    chatId,
+    content: content.slice(0, GLOBAL_CONTENT_MAX),
+    createdAt: serverTimestamp(),
+  })
+}
+
+async function deleteGlobalSearchesOfChat(chatId) {
+  const snapshot = await getDocs(
+    query(globalCol(), where('chatId', '==', chatId)),
+  )
+
+  for (let i = 0; i < snapshot.docs.length; i += 400) {
+    const batch = writeBatch(db)
+    snapshot.docs.slice(i, i + 400).forEach((item) => batch.delete(item.ref))
+    await batch.commit()
+  }
+}
+
+export async function createChat({ chatId, userId, title, personalization }) {
+  await setDoc(chatRef(chatId), {
+    userId,
+    title: title.slice(0, TITLE_MAX),
+    personalization: personalization || '',
+    pinned: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateChatPersonalization(chatId, personalization) {
+  await updateDoc(chatRef(chatId), {
+    personalization: personalization || '',
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function renameChat(chatId, title) {
+  const nextTitle = title.trim().slice(0, TITLE_MAX) || 'Sem título'
+  await updateDoc(chatRef(chatId), {
+    title: nextTitle,
+    updatedAt: serverTimestamp(),
+  })
+  return nextTitle
+}
+
+export async function setChatPinned(chatId, pinned) {
+  await updateDoc(
+    chatRef(chatId),
+    pinned
+      ? { pinned: true, pinnedAt: serverTimestamp() }
+      : { pinned: false, pinnedAt: null },
+  )
+}
+
+export async function deleteChat(chatId) {
+  const snapshot = await getDocs(messagesCol(chatId))
+
+  for (let i = 0; i < snapshot.docs.length; i += 400) {
+    const batch = writeBatch(db)
+    snapshot.docs.slice(i, i + 400).forEach((item) => batch.delete(item.ref))
+    await batch.commit()
+  }
+
+  await deleteDoc(chatRef(chatId))
+
+  try {
+    await deleteGlobalSearchesOfChat(chatId)
+  } catch (error) {
+    console.error('[Firestore] limpar pesquisas globais:', error)
+  }
+}
+
+export async function appendMessage(chatId, payload) {
+  const ref = await addDoc(messagesCol(chatId), {
+    ...payload,
+    createdAt: serverTimestamp(),
+  })
+  await updateDoc(chatRef(chatId), { updatedAt: serverTimestamp() })
+  return ref.id
+}
+
+export async function sendAndReply({
+  chatId,
+  userId,
+  userName,
+  content,
+  personalization,
+  isNewChat,
+  history,
+}) {
+  if (isNewChat) {
+    await createChat({
+      chatId,
+      userId,
+      title: content,
+      personalization,
+    })
+  } else {
+    await updateChatPersonalization(chatId, personalization)
+  }
+
+  await appendMessage(chatId, {
+    role: 'user',
+    content,
+  })
+
+  addGlobalSearch({ userId, chatId, content }).catch((error) =>
+    console.error('[Firestore] globalSearches:', error),
+  )
+
+  const reply = await generateAssistantReply({
+    history: [...history, { role: 'user', content }],
+    personalization,
+    userName,
+  })
+
+  await appendMessage(chatId, {
+    role: 'assistant',
+    content: reply,
+    feedback: null,
+  })
+
+  return reply
+}
+
+export function saveFeedback(chatId, messageId, feedback) {
+  return updateDoc(doc(db, 'chats', chatId, 'messages', messageId), {
+    feedback,
+  })
+}
