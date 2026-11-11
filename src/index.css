@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@theme {
+  --color-astro-bg: #171717;
+  --color-astro-sidebar: #111111;
+  --color-astro-sidebar-hover: #1c1c1c;
+  --color-astro-sidebar-active: #2a2a2a;
+  --color-astro-panel: #141414;
+  --color-astro-surface: #212121;
+  --color-astro-input: #373737;
+  --color-astro-placeholder: #6f6f6f;
+  --color-astro-muted: #8a8a8a;
+  --color-astro-accent: #ad8d00;
+  --color-astro-accent-hover: #977b00;
+  --color-astro-greeting: #c4a484;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Prata", ui-serif, Georgia, serif;
+}
+
+html {
+  font-size: 16px;
+}
+
+::-webkit-scrollbar {
+    width: 0px;
+}
+html:has(.auth-page) {
+  font-size: clamp(16px, 1.25vw, 36px);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-astro-bg);
+  color: #fff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+textarea {
+  font: inherit;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* ===== Realce de sintaxe (tema escuro, estilo One Dark) ===== */
+.hljs {
+  color: #abb2bf;
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #7f848e;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-formula {
+  color: #c678dd;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: #98c379;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attr,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: #d19a66;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-name {
+  color: #61afef;
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-class .hljs-title,
+.hljs-symbol,
+.hljs-bullet {
+  color: #e5c07b;
+}
+.hljs-tag,
+.hljs-deletion,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: #e06c75;
+}
+.hljs-meta {
+  color: #56b6c2;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+
+* {
+  user-select: none;
+}
