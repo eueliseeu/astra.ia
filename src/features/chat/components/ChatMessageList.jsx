@@ -8,8 +8,10 @@ export default function ChatMessageList({
   workingSeconds,
   onLike,
   onDislike,
+  onFollowUp,
 }) {
   const containerRef = useRef(null)
+  const latestMessage = messages[messages.length - 1]
 
   const scrollToBottom = useCallback((behavior = 'smooth') => {
     const container = containerRef.current
@@ -56,6 +58,8 @@ export default function ChatMessageList({
               message={message}
               onLike={onLike}
               onDislike={onDislike}
+              onFollowUp={onFollowUp}
+              isLatest={message.id === latestMessage?.id}
               onTyping={handleTyping}
             />
           )
