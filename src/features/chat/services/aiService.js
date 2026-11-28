@@ -1,4 +1,5 @@
 import { buildSystemPrompt } from '../constants/systemPrompt'
+import { TOKEN_LIMIT_ENABLED } from '../constants/tokenUsage'
 
 const PROVIDER = (import.meta.env.VITE_AI_PROVIDER || 'openai').toLowerCase()
 const API_KEY = import.meta.env.VITE_AI_API_KEY || ''
@@ -51,7 +52,18 @@ async function callOpenAi(systemPrompt, history) {
     throw new Error('A OpenAI retornou uma resposta vazia')
   }
 
-  return text
+  const tokensUsed = data?.usage?.total_tokens
+  if (
+    TOKEN_LIMIT_ENABLED &&
+    (!Number.isFinite(tokensUsed) || tokensUsed < 0)
+  ) {
+    throw new Error('A OpenAI não retornou o uso de tokens da resposta')
+  }
+
+  return {
+    text,
+    tokensUsed: Number.isFinite(tokensUsed) && tokensUsed >= 0 ? tokensUsed : null,
+  }
 }
 
 async function callGemini(systemPrompt, history) {
@@ -89,7 +101,18 @@ async function callGemini(systemPrompt, history) {
     throw new Error('O Gemini retornou uma resposta vazia')
   }
 
-  return text
+  const tokensUsed = data?.usageMetadata?.totalTokenCount
+  if (
+    TOKEN_LIMIT_ENABLED &&
+    (!Number.isFinite(tokensUsed) || tokensUsed < 0)
+  ) {
+    throw new Error('O Gemini não retornou o uso de tokens da resposta')
+  }
+
+  return {
+    text,
+    tokensUsed: Number.isFinite(tokensUsed) && tokensUsed >= 0 ? tokensUsed : null,
+  }
 }
 
 export async function generateAssistantReply({
@@ -111,7 +134,7 @@ export async function generateFollowUpSuggestions({ history }) {
   assertConfig()
   const prompt = `Com base na última pergunta do estudante e na resposta da Astro, crie exatamente duas perguntas curtas para o estudante continuar explorando o mesmo assunto. As perguntas devem abordar aspectos diferentes e específicos ao contexto. Responda somente com as duas perguntas, uma por linha, sem numeração ou introdução.`
 
-  const text =
+  const { text, tokensUsed } =
     PROVIDER === 'gemini'
       ? await callGemini(prompt, history)
       : await callOpenAi(prompt, history)
@@ -125,5 +148,5 @@ export async function generateFollowUpSuggestions({ history }) {
     throw new Error('A IA não retornou exatamente duas sugestões de continuação')
   }
 
-  return suggestions
+  return { suggestions, tokensUsed }
 }

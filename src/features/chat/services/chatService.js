@@ -21,6 +21,12 @@ import {
   generateAssistantReply,
   generateFollowUpSuggestions,
 } from './aiService'
+import { TOKEN_LIMIT_ENABLED } from '../constants/tokenUsage'
+import {
+  assertTokenQuotaAvailable,
+  hasTokenQuotaAvailable,
+  recordTokenUsage,
+} from './tokenUsageService'
 
 const GLOBAL_CONTENT_MAX = 300
 
@@ -211,6 +217,10 @@ export async function sendAndReply({
   isNewChat,
   history,
 }) {
+  if (TOKEN_LIMIT_ENABLED) {
+    await assertTokenQuotaAvailable(userId)
+  }
+
   if (isNewChat) {
     await createChat({
       chatId,
@@ -232,11 +242,15 @@ export async function sendAndReply({
   )
 
   const replyHistory = [...history, { role: 'user', content }]
-  const reply = await generateAssistantReply({
+  const { text: reply, tokensUsed: replyTokens } = await generateAssistantReply({
     history: replyHistory,
     personalization,
     userName,
   })
+
+  if (TOKEN_LIMIT_ENABLED) {
+    await recordTokenUsage(userId, replyTokens)
+  }
 
   const assistantMessageId = await appendMessage(chatId, {
     role: 'assistant',
@@ -246,13 +260,29 @@ export async function sendAndReply({
   })
 
   try {
-    const followUpSuggestions = await generateFollowUpSuggestions({
-      history: [...replyHistory, { role: 'assistant', content: reply }],
-    })
-    await updateDoc(doc(db, 'chats', chatId, 'messages', assistantMessageId), {
-      followUpSuggestions,
-      followUpStatus: 'ready',
-    })
+    if (!TOKEN_LIMIT_ENABLED || (await hasTokenQuotaAvailable(userId))) {
+      const { suggestions: followUpSuggestions, tokensUsed } =
+        await generateFollowUpSuggestions({
+          history: [...replyHistory, { role: 'assistant', content: reply }],
+        })
+
+      if (TOKEN_LIMIT_ENABLED) {
+        await recordTokenUsage(userId, tokensUsed)
+      }
+
+      await updateDoc(
+        doc(db, 'chats', chatId, 'messages', assistantMessageId),
+        {
+          followUpSuggestions,
+          followUpStatus: 'ready',
+        },
+      )
+    } else {
+      await updateDoc(
+        doc(db, 'chats', chatId, 'messages', assistantMessageId),
+        { followUpStatus: 'skipped' },
+      )
+    }
   } catch (error) {
     console.error('[AI] follow-up suggestions:', error)
     await updateDoc(doc(db, 'chats', chatId, 'messages', assistantMessageId), {

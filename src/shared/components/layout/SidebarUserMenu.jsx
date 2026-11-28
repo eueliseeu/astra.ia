@@ -3,13 +3,54 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronUp, LogOut } from 'lucide-react'
 import { ROUTES } from '@/config/routes'
 import { useAuth } from '@/features/auth/context/AuthContext'
+import {
+  TOKEN_LIMIT,
+  TOKEN_LIMIT_ENABLED,
+  TOKEN_WINDOW_MS,
+} from '@/features/chat/constants/tokenUsage'
+import {
+  normalizeTokenUsage,
+  subscribeToTokenUsage,
+} from '@/features/chat/services/tokenUsageService'
 import { getAvatarUrl } from '@/shared/utils/avatar'
+
+function formatResetTime(limitReachedAt, now) {
+  if (!limitReachedAt) {
+    return 'Renova 24h após atingir o limite'
+  }
+
+  const remainingMinutes = Math.ceil(
+    Math.max(0, limitReachedAt + TOKEN_WINDOW_MS - now) / 60_000,
+  )
+  if (remainingMinutes === 0) return 'Limite renovado'
+
+  const hours = Math.floor(remainingMinutes / 60)
+  const minutes = remainingMinutes % 60
+  return `Renova em ${hours}h ${minutes}min`
+}
 
 export default function SidebarUserMenu({ collapsed = false }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
+  const [tokenUsage, setTokenUsage] = useState({
+    usedTokens: 0,
+    limitReachedAt: null,
+  })
+  const [now, setNow] = useState(() => Date.now())
   const menuRef = useRef(null)
+
+  useEffect(() => {
+    if (!TOKEN_LIMIT_ENABLED || !user?.uid) return undefined
+    return subscribeToTokenUsage(user.uid, setTokenUsage)
+  }, [user?.uid])
+
+  useEffect(() => {
+    if (!TOKEN_LIMIT_ENABLED || !isOpen) return undefined
+
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -43,6 +84,11 @@ export default function SidebarUserMenu({ collapsed = false }) {
   const displayName = user.name || user.email?.split('@')[0] || 'Usuário'
   const displayEmail = user.email || ''
   const avatarSeed = user.uid || user.email || displayName
+  const currentUsage = normalizeTokenUsage(tokenUsage, now)
+  const usagePercent = Math.min(
+    100,
+    (currentUsage.usedTokens / TOKEN_LIMIT) * 100,
+  )
 
   const handleLogout = async () => {
     setIsOpen(false)
@@ -62,6 +108,33 @@ export default function SidebarUserMenu({ collapsed = false }) {
             <p className="truncate text-[12px] font-medium text-white">{displayName}</p>
             <p className="mt-0.5 truncate text-[11px] text-white/50">{displayEmail}</p>
           </div>
+          {TOKEN_LIMIT_ENABLED && (
+            <div className="border-b border-white/10 px-3 py-3">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-white/65">Tokens do plano Free</span>
+                <span className="tabular-nums text-white/80">
+                  {currentUsage.usedTokens.toLocaleString('pt-BR')} /{' '}
+                  {TOKEN_LIMIT.toLocaleString('pt-BR')}
+                </span>
+              </div>
+              <div
+                className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-label="Uso de tokens do plano Free"
+                aria-valuemin={0}
+                aria-valuemax={TOKEN_LIMIT}
+                aria-valuenow={currentUsage.usedTokens}
+              >
+                <div
+                  className="h-full rounded-full bg-astro-greeting transition-[width]"
+                  style={{ width: `${usagePercent}%` }}
+                />
+              </div>
+              <p className="mt-2 text-[10px] text-white/40">
+                {formatResetTime(currentUsage.limitReachedAt, now)}
+              </p>
+            </div>
+          )}
           <button
             type="button"
             onClick={handleLogout}
@@ -75,7 +148,10 @@ export default function SidebarUserMenu({ collapsed = false }) {
 
       <button
         type="button"
-        onClick={() => setIsOpen((current) => !current)}
+        onClick={() => {
+          setNow(Date.now())
+          setIsOpen((current) => !current)
+        }}
         title={displayName}
         className={`flex w-full items-center rounded-xl py-1.5 text-left transition-colors hover:bg-astro-sidebar-hover ${
           collapsed ? 'justify-center px-1' : 'gap-2 px-2'
@@ -92,6 +168,9 @@ export default function SidebarUserMenu({ collapsed = false }) {
           <>
             <span className="min-w-0 flex-1 truncate text-[12px] text-white/90">
               {displayName}
+            </span>
+            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-white/65">
+              {TOKEN_LIMIT_ENABLED ? 'Free' : 'Pro'}
             </span>
             <ChevronUp
               className={`size-3.5 shrink-0 text-white/40 transition-transform ${
