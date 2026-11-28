@@ -133,6 +133,36 @@ textarea {
   border-radius: 9999px;
 }
 
-* {
+html.content-protection-enabled * {
+  -webkit-user-select: none;
   user-select: none;
+}
+
+@media print {
+  html.content-protection-enabled,
+  html.content-protection-enabled body,
+  html.content-protection-enabled #root {
+    min-height: 100%;
+    background: #000 !important;
+    color: #fff !important;
+  }
+
+  html.content-protection-enabled #root > * {
+    visibility: hidden !important;
+  }
+
+  html.content-protection-enabled #root::after {
+    position: fixed;
+    z-index: 999999;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    color: #fff;
+    content: 'Aqui não gamba!';
+    font: 700 2rem sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
