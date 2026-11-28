@@ -41,10 +41,10 @@ export default function TypewriterText({
 
   return (
     <div className="min-w-0 break-words">
-      <MarkdownMessage text={text.slice(0, visibleCount)} />
-      {animate && visibleCount < text.length && (
-        <span className="ml-0.5 inline-block h-[1em] w-[2px] animate-pulse bg-white/50 align-middle" />
-      )}
+      <MarkdownMessage
+        text={text.slice(0, visibleCount)}
+        showCursor={animate && visibleCount < text.length}
+      />
     </div>
   )
 }

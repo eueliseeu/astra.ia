@@ -79,9 +79,29 @@ const components = {
   ),
 }
 
-function MarkdownMessage({ text }) {
+function MarkdownMessage({ text, showCursor = false }) {
+  const markdownComponents = {
+    ...components,
+    p({ children, node }) {
+      const isLastParagraph =
+        showCursor && node?.position?.end?.offset >= text.trimEnd().length
+
+      return (
+        <p className="my-2 first:mt-0 last:mb-0">
+          {children}
+          {isLastParagraph && (
+            <span
+              className="ml-0.5 inline-block h-[1em] w-[2px] animate-pulse bg-white/50 align-middle"
+              aria-hidden="true"
+            />
+          )}
+        </p>
+      )
+    },
+  }
+
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
       {text}
     </ReactMarkdown>
   )
