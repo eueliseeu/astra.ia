@@ -17,7 +17,10 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import { GLOBAL_SEARCH_TTL_MS, TITLE_MAX } from '../constants/limits'
-import { generateAssistantReply } from './aiService'
+import {
+  generateAssistantReply,
+  generateFollowUpSuggestions,
+} from './aiService'
 
 const GLOBAL_CONTENT_MAX = 300
 
@@ -49,6 +52,20 @@ export function subscribeToMessages(chatId, onChange) {
       })),
     )
   })
+}
+
+export function subscribeToChat(chatId, onChange) {
+  return onSnapshot(
+    chatRef(chatId),
+    (snapshot) => {
+      onChange(
+        snapshot.exists()
+          ? { id: snapshot.id, ...snapshot.data({ serverTimestamps: 'estimate' }) }
+          : null,
+      )
+    },
+    (error) => console.error('[Firestore] chat:', error),
+  )
 }
 
 export function subscribeToUserChats(userId, onChange) {
@@ -214,17 +231,36 @@ export async function sendAndReply({
     console.error('[Firestore] globalSearches:', error),
   )
 
+  const replyHistory = [...history, { role: 'user', content }]
   const reply = await generateAssistantReply({
-    history: [...history, { role: 'user', content }],
+    history: replyHistory,
     personalization,
     userName,
   })
 
-  await appendMessage(chatId, {
+  const assistantMessageId = await appendMessage(chatId, {
     role: 'assistant',
     content: reply,
     feedback: null,
+    followUpStatus: 'generating',
   })
+
+  try {
+    const followUpSuggestions = await generateFollowUpSuggestions({
+      history: [...replyHistory, { role: 'assistant', content: reply }],
+    })
+    await updateDoc(doc(db, 'chats', chatId, 'messages', assistantMessageId), {
+      followUpSuggestions,
+      followUpStatus: 'ready',
+    })
+  } catch (error) {
+    console.error('[AI] follow-up suggestions:', error)
+    await updateDoc(doc(db, 'chats', chatId, 'messages', assistantMessageId), {
+      followUpStatus: 'error',
+    }).catch((saveError) =>
+      console.error('[Firestore] follow-up suggestions:', saveError),
+    )
+  }
 
   return reply
 }

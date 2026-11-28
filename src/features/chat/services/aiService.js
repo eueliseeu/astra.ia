@@ -106,3 +106,24 @@ export async function generateAssistantReply({
 
   return callOpenAi(systemPrompt, history)
 }
+
+export async function generateFollowUpSuggestions({ history }) {
+  assertConfig()
+  const prompt = `Com base na última pergunta do estudante e na resposta da Astro, crie exatamente duas perguntas curtas para o estudante continuar explorando o mesmo assunto. As perguntas devem abordar aspectos diferentes e específicos ao contexto. Responda somente com as duas perguntas, uma por linha, sem numeração ou introdução.`
+
+  const text =
+    PROVIDER === 'gemini'
+      ? await callGemini(prompt, history)
+      : await callOpenAi(prompt, history)
+
+  const suggestions = text
+    .split('\n')
+    .map((line) => line.replace(/^(?:[-*•]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean)
+
+  if (suggestions.length !== 2) {
+    throw new Error('A IA não retornou exatamente duas sugestões de continuação')
+  }
+
+  return suggestions
+}

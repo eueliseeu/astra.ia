@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/context/AuthContext'
 import {
   saveFeedback,
   sendAndReply,
+  subscribeToChat,
   subscribeToMessages,
 } from '../services/chatService'
 import { getDisplayFirstName } from '../utils/greeting'
@@ -12,6 +13,7 @@ export function useChat(initialChatId = null) {
   const { user } = useAuth()
   const uid = user?.uid
   const [chatId, setChatId] = useState(initialChatId)
+  const [chatDetails, setChatDetails] = useState(null)
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [personalization, setPersonalizationState] = useState(() =>
@@ -44,6 +46,11 @@ export function useChat(initialChatId = null) {
       return undefined
     }
     return subscribeToMessages(chatId, setMessages)
+  }, [chatId])
+
+  useEffect(() => {
+    if (!chatId) return undefined
+    return subscribeToChat(chatId, setChatDetails)
   }, [chatId])
 
   useEffect(() => {
@@ -86,8 +93,10 @@ export function useChat(initialChatId = null) {
     setError('')
   }, [])
 
-  const sendMessage = useCallback(async () => {
-    const content = draft.trim()
+  const sendMessage = useCallback(async (suggestedContent) => {
+    const content = (
+      typeof suggestedContent === 'string' ? suggestedContent : draft
+    ).trim()
     if (!content || isSending || !user) return
 
     const isNewChat = !chatId
@@ -169,6 +178,7 @@ export function useChat(initialChatId = null) {
 
   return {
     chatId,
+    chatTitle: chatDetails?.id === chatId ? chatDetails.title : '',
     messages,
     draft,
     setDraft,
