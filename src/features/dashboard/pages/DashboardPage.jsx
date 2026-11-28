@@ -22,6 +22,9 @@ export default function DashboardPage() {
   return (
     <AppShell
       activeChatId={chat.chatId}
+      headerTitle={
+        chat.chatTitle || (chat.chatId ? 'Conversa' : 'Nova conversa')
+      }
       onSelectChat={chat.openChat}
       onNewChat={chat.startNewChat}
     >
@@ -38,6 +41,7 @@ export default function DashboardPage() {
         sendMessage={chat.sendMessage}
         likeMessage={chat.likeMessage}
         dislikeMessage={chat.dislikeMessage}
+        sendFollowUp={chat.sendMessage}
       />
     </AppShell>
   )
