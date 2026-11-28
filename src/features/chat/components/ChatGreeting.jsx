@@ -8,7 +8,7 @@ export default function ChatGreeting({ user }) {
   return (
     <div className="flex items-center justify-center gap-2">
       <Sun className="size-5 shrink-0 text-astro-greeting" strokeWidth={1.5} />
-      <h1 className="font-serif text-2xl font-normal tracking-tight text-astro-greeting sm:text-[28px]">
+      <h1 className="font-serif text-3xl font-normal tracking-tight text-astro-greeting sm:text-4xl">
         {greeting}, {name}
       </h1>
     </div>
