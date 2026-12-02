@@ -1,21 +1,32 @@
-MIT License
+LICENÇA DE SOFTWARE PROPRIETÁRIO — TODOS OS DIREITOS RESERVADOS
 
-Copyright (c) 2026 Eliseu S.
+Copyright (c) 2026 Eliseu Pereira da Silva. Todos os direitos reservados.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+AVISO DE CONFIDENCIALIDADE E PROPRIEDADE INTELECTUAL
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Este software, incluindo seu código-fonte, código-objeto, arquitetura,
+documentação, interfaces, algoritmos e quaisquer arquivos associados
+("Software"), é propriedade intelectual exclusiva de Eliseu Pereira da Silva,
+protegido pela Lei nº 9.609/1998 (Lei de Software), pela Lei nº 9.610/1998
+(Lei de Direitos Autorais) e por tratados internacionais aplicáveis.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. RESTRIÇÕES DE USO
+É estritamente proibida, sem autorização prévia, expressa e por escrito do
+titular dos direitos:
+a) copiar, reproduzir, modificar, adaptar, traduzir ou criar obras derivadas
+   a partir deste Software;
+b) distribuir, publicar, sublicenciar, alugar, ceder, vender ou disponibilizar
+   o código-fonte ou acesso ao sistema a terceiros;
+c) realizar engenharia reversa, descompilação ou desmontagem do Software;
+d) utilizar qualquer parte deste projeto para fins comerciais, acadêmicos ou
+   de desenvolvimento paralelo sem licença formal emitida pelo titular.
+
+2. CONFIDENCIALIDADE
+O acesso a este repositório e ao seu conteúdo é estritamente confidencial e
+destinado exclusivamente a pessoas expressamente autorizadas pelo titular.
+Qualquer acesso, cópia ou divulgação não autorizada sujeitará o infrator às
+sanções civis e penais cabíveis.
+
+3. AUSÊNCIA DE GARANTIAS
+O Software é mantido sob controle exclusivo do titular, sem concessão de
+quaisquer direitos implícitos de uso ou exploração comercial.
